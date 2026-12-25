@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>四季めぐりすごろく</title>
+<meta name="claude:search" content="高齢者のレクリエーション向けの日本の四季をめぐるすごろくゲーム。1〜6人でサイコロをふり、思い出話、座ってできる体操、クイズ、歌のマスを進んで「あがり」を目指す。大きな文字と大きなボタン、朱色の背景に四季の色のマス。別名：双六、ボードゲーム、sugoroku。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Kaisei+Decol:wght@700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#b5302a;--paper:#fffaf0;--ink:#24181a;--sun:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.6 "BIZ UDPGothic","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Kaisei Decol","Yu Mincho",serif;line-height:1.15;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{min-height:52px;padding:6px 18px;border:2px solid var(--ink);border-radius:14px;background:#fff;font-weight:700;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--sun);font-size:26px;min-height:72px;border-width:3px;box-shadow:0 5px 0 var(--ink)}
+button.main:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+:focus-visible{outline:4px solid #1769d2;outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding:16px max(16px,2.5vw);color:#fff;max-width:1400px;margin:auto}
+h1{font-size:clamp(32px,4.5vw,48px)}
+header div{display:flex;flex-wrap:wrap;gap:10px;color:var(--ink)}
+header button{font-size:18px}
+header button[aria-pressed=true]{background:var(--sun)}
+main{display:grid;gap:16px;padding:0 max(16px,2.5vw) 32px;max-width:1400px;margin:auto}
+#panel{background:var(--paper);border-radius:22px;padding:18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 18px;align-items:center}
+#turn{grid-column:1/-1;display:flex;align-items:center;gap:12px;font-size:clamp(24px,3.4vw,32px);font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+#turn svg{width:64px;height:70px;flex:none}
+#die{width:104px;height:104px;border-radius:22px;background:#fff;border:3px solid var(--ink);box-shadow:inset -6px -6px 0 #e9dfd0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:13px}
+#die i{border-radius:50%;margin:2px}
+#die i.on{background:var(--ink)}#die.one i.on{background:#d3241c;margin:-5px}
+#die.spin{animation:sp .3s linear infinite}@keyframes sp{50%{transform:rotate(14deg) translateY(-8px)}}
+#real{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+#real button{padding:0;font-size:28px;min-height:64px;background:var(--sun)}
+#list{grid-column:1/-1;margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 14px;font-size:18px}
+#list li{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:10px}
+#list li.now{background:#ffe9a0;font-weight:700}
+#list svg{width:32px;height:35px;flex:none}#list span{flex:1;overflow-wrap:anywhere}
+#sub{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px}#sub button{flex:1 0 auto;font-size:18px;padding:4px 10px}
+@media(min-width:1000px){main{grid-template-columns:minmax(0,1fr) 330px;align-items:start}#panel{order:2}#list{grid-template-columns:1fr}}
+</style>
+<header>
+  <h1>四季めぐりすごろく</h1>
+  <div><button id="voice" aria-pressed="false">読み上げ：切</button><button id="help">遊び方</button><button id="set">人数・名前を決める</button></div>
+</header>
+<main>
+<section id="panel" aria-label="サイコロ">
+  <div id="turn" aria-live="polite"></div>
+  <div id="die" role="img" aria-label="サイコロ"></div>
+  <button id="roll" class="main">サイコロをふる</button>
+  <div id="real" hidden></div>
+  <ul id="list"></ul>
+  <div id="sub"><button id="undo">1つ戻す</button><button id="mode">本物のサイコロ</button></div>
+</section>
+<style>
+#board{position:relative;background:var(--paper);border-radius:22px;padding:clamp(8px,1.4vw,18px)}
+#path{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#cells{position:relative;display:grid;gap:clamp(6px,1.1vw,14px);margin:0;padding:0;list-style:none}
+#cells li{position:relative;overflow:hidden;border-radius:14px;height:clamp(84px,12.5vw,128px);padding:5px 4px;display:flex;flex-direction:column;align-items:center;font-weight:700;line-height:1.15;text-align:center;border:2px solid var(--c);background:var(--b)}
+#cells li b{font-size:clamp(15px,1.7vw,20px);position:relative;white-space:nowrap}
+#cells li small{font-size:14px;align-self:flex-start;padding-left:4px;position:relative}
+#cells li svg{position:absolute;right:-8px;bottom:-10px;width:58%;opacity:.55}
+#cells .s0{--b:#ffdce6;--c:#cf5b83}#cells .s1{--b:#cfeaf8;--c:#2a83b5}#cells .s2{--b:#ffdfb0;--c:#c8641a}#cells .s3{--b:#e2e1f3;--c:#665fa5}
+#cells .end{--b:#ffd23f;--c:#24181a}#cells .end b{font-size:clamp(16px,1.8vw,21px);margin-top:6px}
+#cells .long{font-size:clamp(14px,1.5vw,17px);letter-spacing:-.04em}
+#cells .here{outline:5px solid #d3241c;outline-offset:-1px}
+.pc{position:absolute;left:0;top:0;width:clamp(36px,5vw,58px);transition:transform .32s ease-out;filter:none;pointer-events:none}
+.pc svg{display:block;width:100%}
+</style>
+<section id="board" aria-label="すごろく盤"><svg id="path" aria-hidden="true"></svg><ol id="cells"></ol><div id="pcs"></div></section>
+</main>
+<style>
+dialog{border:4px solid var(--ink);border-radius:26px;background:var(--paper);color:var(--ink);padding:clamp(20px,4vw,40px);width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:#2a0c0acc}
+dialog h2{font-size:clamp(32px,5vw,48px);margin-bottom:14px}
+#card{text-align:center;border-top:26px solid var(--c,#d3241c)}
+#card p{font-size:clamp(25px,3.8vw,36px);line-height:1.5;margin:0 0 18px}
+#ans{background:#fff;border:3px dashed #d3241c;border-radius:16px;padding:12px;font-weight:700}
+#card .row{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}#card .row button{flex:1 1 220px;font-size:26px;min-height:72px}
+#conf form{display:grid;gap:14px}
+#conf label{font-weight:700}#conf select,#conf input{min-height:52px;border:2px solid var(--ink);border-radius:12px;padding:4px 12px;background:#fff;width:100%}
+#names{display:grid;gap:8px}#names label{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:10px}#names svg{width:44px}
+#how li{margin-bottom:10px}
+</style>
+<dialog id="card" aria-labelledby="ct"><h2 id="ct"></h2><p id="cx"></p><p id="ans" hidden></p><div class="row"><button id="show">答えを見る</button><button id="next" class="main"></button></div></dialog>
+<dialog id="conf" aria-labelledby="cft"><h2 id="cft">はじめから遊ぶ</h2><form id="cf">
+  <label>人数（チーム数）<select id="num"><option value="1">1人</option><option value="2">2人</option><option value="3">3人</option><option value="4">4人</option><option value="5">5人</option><option value="6">6人</option></select></label>
+  <div id="names"></div>
+  <label>長さ<select id="len"><option value="0">ふつう（40マス）</option><option value="1">みじかい（20マス）</option></select></label>
+  <button class="main">この内容ではじめる</button><button type="button" id="cc">やめて盤に戻る</button></form></dialog>
+<dialog id="how" aria-labelledby="ht"><h2 id="ht">遊び方</h2><ol>
+  <li>順番に「サイコロをふる」を押します。コマは自動で進みます。</li>
+  <li>止まったマスのお題を、みなさんで楽しみます。答えたくないお題は、とばして大丈夫です。</li>
+  <li>「進む」「戻る」で動いた先のマスでは、お題はしません。</li>
+  <li>あがりは、ちょうどの目でなくても大丈夫です。</li>
+  <li>体操は、いすに深く座り、痛みのない範囲で。職員の方がそばで見守ってください。</li></ol>
+  <button id="hc" class="main">とじる</button></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),wait=ms=>new Promise(r=>setTimeout(r,ms));
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// マスの内容: [名前, 種類, お題, 答え または 進む数]
+// 種類: 話=思い出話 体=体操 問=クイズ 歌=歌 動=進む・戻る
+const C=[
+['ふりだし','始'],
+['お花見','話','お花見の思い出を、ひとつ教えてください。'],
+['つくし','体','つくしのように、両手をゆっくり上へのばしましょう。3回どうぞ。'],
+['だんご','問','ことわざです。「花より」の続きは何でしょう？','だんご（花より団子）'],
+['春風','動','気持ちのよい春風がふきました。2つ進みます。',2],
+['春の歌','歌','春の歌を、みんなで一曲うたいましょう。'],
+['ひな祭り','問','ひな祭りは、何月何日でしょう？','3月3日'],
+['入学式','話','子どものころ、好きだった遊びは何ですか？'],
+['ちょうちょ','体','ちょうちょのように、両腕をゆっくり広げて、とじましょう。5回どうぞ。'],
+['七草','問','春の七草を、みんなで3つ言ってみましょう。','せり・なずな・ごぎょう・はこべら・ほとけのざ・すずな・すずしろ'],
+['田植え','話','田んぼや畑の思い出はありますか？ 好きな野菜の話でもどうぞ。'],
+['かえる','動','かえるがぴょんとはねました。3つ進みます。',3],
+['七夕','問','七夕で、願いごとを書く紙を何というでしょう？','短冊（たんざく）'],
+['花火','体','花火のように「ドーン」と言いながら、両手をパッと開きましょう。3回どうぞ。'],
+['夏の歌','歌','夏の歌を、みんなで一曲うたいましょう。'],
+['夕立','動','夕立です。雨やどりで、1つ戻ります。',-1],
+['すいか','話','夏に食べたい、好きなものは何ですか？'],
+['うなぎ','問','土用の丑の日に食べる、長い魚は何でしょう？','うなぎ'],
+['うちわ','体','うちわであおぐように、手首をやさしくふりましょう。左右5回ずつどうぞ。'],
+['盆おどり','体','座ったまま、盆おどりの手ぶりをしてみましょう。手拍子でも大丈夫です。'],
+['お月見','問','十五夜のお月見に供える、丸い食べものは何でしょう？','月見だんご'],
+['赤とんぼ','動','赤とんぼを追いかけて、2つ進みます。',2],
+['運動会','話','運動会で得意だった種目、好きだったお弁当は何ですか？'],
+['秋の歌','歌','秋の歌を、みんなで一曲うたいましょう。'],
+['稲刈り','体','稲をにぎるように、両手をギュッとにぎって、パッと開きましょう。10回どうぞ。'],
+['秋の空','問','「天高く、馬」の続きは何でしょう？','肥ゆる秋（天高く馬肥ゆる秋）'],
+['寄り道','動','きれいなもみじに見とれて、1つ戻ります。',-1],
+['もみじ','話','旅行で行って、よかった場所はどこですか？'],
+['焼きいも','話','秋の食べもので、いちばん好きなものは何ですか？'],
+['きのこ','問','「松」の字がつく、香りのよい秋のきのこは何でしょう？','まつたけ'],
+['初雪','体','雪の上を歩くように、座ったまま足ぶみをしましょう。10歩どうぞ。'],
+['ゆず湯','問','冬至の日に入るお風呂に、うかべる果物は何でしょう？','ゆず'],
+['そり','動','そりにのって、すいすい。2つ進みます。',2],
+['もちつき','体','もちつきのように「よいしょ」と声を出して、両手を上げ下げしましょう。5回どうぞ。'],
+['冬の歌','歌','冬の歌を、みんなで一曲うたいましょう。'],
+['お正月','話','お正月の楽しみは、何でしたか？'],
+['こたつ','動','こたつがあたたかくて、1つ戻ります。',-1],
+['福','問','ことわざです。「笑う門には」の続きは何でしょう？','福来たる（笑う門には福来たる）'],
+['豆まき','体','豆まきのように「福は内」と言いながら、腕を軽くふりましょう。3回どうぞ。'],
+['あがり','終']].map((c,i)=>({n:c[0],t:c[1],x:c[2],a:c[3],s:Math.floor(i/10)}));
+const COL=['#cf5b83','#2a83b5','#c8641a','#665fa5'];
+// 季節の絵: 桜・ひまわりの太陽・もみじ・雪
+const rot=(n,s)=>Array.from({length:n},(_,i)=>`<g transform="rotate(${360/n*i} 50 50)">${s}</g>`).join('');
+const PIC=[
+ rot(5,'<path d="M50 50C30 38 34 14 44 8L50 15L56 8C66 14 70 38 50 50" fill="#f08aad"/>')+'<circle cx="50" cy="50" r="7" fill="#fff3a8"/>',
+ rot(12,'<path d="M50 2L57 30H43Z" fill="#ffb81f"/>')+'<circle cx="50" cy="50" r="25" fill="#ffcf40"/>',
+ rot(1,'<path d="M50 6L58 28L74 18L70 38L94 38L76 54L84 70L62 66L53 74V96H47V74L38 66L16 70L24 54L6 38L30 38L26 18L42 28Z" fill="#dc4a24"/>'),
+ rot(6,'<path d="M50 50V8M50 22L39 13M50 22L61 13M50 34L42 27M50 34L58 27" stroke="#8d88cc" stroke-width="6" stroke-linecap="round" fill="none"/>')];
+// コマの絵
+const K=['だるま','ねこ','たぬき','うさぎ','ふくろう','かめ'],KC=['#d3241c','#f7f3ea','#a9713f','#f4a9bd','#7d6bb5','#4f9a52'];
+const EAR=['',
+ '<path d="M14 34L17 6L38 20ZM66 34L63 6L42 20Z" fill="#f7f3ea" stroke="#24181a" stroke-width="3"/>',
+ '<circle cx="19" cy="18" r="10" fill="#6d4522" stroke="#24181a" stroke-width="3"/><circle cx="61" cy="18" r="10" fill="#6d4522" stroke="#24181a" stroke-width="3"/>',
+ '<ellipse cx="28" cy="16" rx="8" ry="15" fill="#f4a9bd" stroke="#24181a" stroke-width="3"/><ellipse cx="52" cy="16" rx="8" ry="15" fill="#f4a9bd" stroke="#24181a" stroke-width="3"/>',
+ '<path d="M12 36L12 9L34 20ZM68 36L68 9L46 20Z" fill="#7d6bb5" stroke="#24181a" stroke-width="3"/>',
+ '<circle cx="8" cy="64" r="8" fill="#a8d46a" stroke="#24181a" stroke-width="3"/><circle cx="72" cy="64" r="8" fill="#a8d46a" stroke="#24181a" stroke-width="3"/>'];
+const FACE=['<ellipse cx="40" cy="44" rx="23" ry="17" fill="#ffe9d2"/><path d="M22 33Q29 27 36 33M44 33Q51 27 58 33" stroke="#24181a" stroke-width="4" fill="none"/><path d="M32 74H48M40 66V82" stroke="#ffd23f" stroke-width="4"/>',
+ '<path d="M18 63H62" stroke="#d3241c" stroke-width="6"/><circle cx="40" cy="69" r="7" fill="#ffd23f" stroke="#24181a" stroke-width="2"/>',
+ '<ellipse cx="28" cy="44" rx="11" ry="9" fill="#5b3819"/><ellipse cx="52" cy="44" rx="11" ry="9" fill="#5b3819"/><ellipse cx="40" cy="72" rx="16" ry="11" fill="#f3dfbf"/>',
+ '<ellipse cx="40" cy="72" rx="15" ry="11" fill="#fff"/>',
+ '<path d="M28 68L34 74L40 68L46 74L52 68" stroke="#fff" stroke-width="4" fill="none"/>',
+ '<ellipse cx="40" cy="44" rx="22" ry="17" fill="#a8d46a"/><path d="M28 66L40 62L52 66L48 80H32Z" fill="#2f6e38"/>'];
+const spr=k=>{const w=k===4;return `<svg viewBox="0 0 80 90" role="img" aria-label="${K[k]}"><ellipse cx="40" cy="85" rx="28" ry="5" fill="#24181a" opacity=".3"/>${EAR[k]}<path d="M40 14C64 14 72 32 72 54C72 74 62 85 40 85S8 74 8 54C8 32 16 14 40 14" fill="${KC[k]}" stroke="#24181a" stroke-width="3"/>${FACE[k]}${[28,52].map(x=>`<circle cx="${x}" cy="43" r="${w?10:k===2?5:4}" fill="${w||k===2?'#fff':'#24181a'}"/>`+(w||k===2?`<circle cx="${x}" cy="43" r="${w?5:3}" fill="#24181a"/>`:'')).join('')}${w?'<path d="M35 51H45L40 59Z" fill="#ffb81f"/>':'<path d="M34 51Q40 57 46 51" stroke="#24181a" stroke-width="3" fill="none" stroke-linecap="round"/>'}</svg>`};
+
+const fresh=(names,short)=>({p:names.map(n=>({n,pos:0,rank:0})),turn:0,short,real:false,face:1});
+let S=fresh(K.slice(0,3),false),hist=[],busy=false,cells=[],pick=null,talk=false;
+const course=()=>S.short?C.filter((_,i)=>i%2===0&&i<38).concat(C[39]):C;
+const say=t=>{if(!talk||!('speechSynthesis'in self))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=.85;speechSynthesis.speak(u)};
+
+function board(){
+  cells=course();
+  $('cells').innerHTML=cells.map((c,i)=>`<li class="s${c.s}${i===0||i===cells.length-1?' end':''}">${PIC[c.s]?`<svg viewBox="0 0 100 100" aria-hidden="true">${PIC[c.s]}</svg>`:''}<small>${i===0||i===cells.length-1?'':i}</small><b class="${c.n.length>4?'long':''}">${c.n}</b></li>`).join('');
+  $('pcs').innerHTML=S.p.map((_,k)=>`<div class="pc">${spr(k)}</div>`).join('');
+  lay();
+}
+function lay(){ // 幅に合わせて、行ったり来たりの道に並べる
+  const w=$('board').clientWidth,n=w>=640?8:w>=430?5:4,li=[...$('cells').children];
+  $('cells').style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;
+  li.forEach((e,i)=>{const r=Math.floor(i/n),c=i%n;e.style.gridRow=r+1;e.style.gridColumn=(r%2?n-c:c+1)});
+  const o=$('cells');
+  $('path').innerHTML=`<polyline fill="none" stroke="#24181a" stroke-width="10" points="${li.map(e=>[o.offsetLeft+e.offsetLeft+e.offsetWidth/2,o.offsetTop+e.offsetTop+e.offsetHeight/2]).join(' ')}"/>`;
+  place();
+}
+function place(){
+  const li=$('cells').children,o=$('cells');
+  [...$('pcs').children].forEach((e,k)=>{
+    const c=li[S.p[k].pos];if(!c)return;
+    const same=S.p.map((q,j)=>j).filter(j=>S.p[j].pos===S.p[k].pos),m=same.length,i=same.indexOf(k),pw=e.offsetWidth,room=Math.max(0,c.offsetWidth-pw);
+    const x=m===1?room/2:room*i/(m-1),y=c.offsetHeight-pw*1.125-2;
+    e.style.transform=`translate(${o.offsetLeft+c.offsetLeft+x}px,${o.offsetTop+c.offsetTop+y}px)`;e.style.zIndex=k===S.turn?9:k;
+  });
+  [...li].forEach((c,i)=>c.classList.toggle('here',!over()&&i===S.p[S.turn].pos));
+}
+const over=()=>S.p.every(q=>q.rank);
+const PIP={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function die(n){$('die').className=n===1?'one':'';$('die').setAttribute('aria-label',`サイコロの目 ${n}`);$('die').innerHTML=Array.from({length:9},(_,i)=>`<i class="${PIP[n].includes(i)?'on':''}"></i>`).join('')}
+function draw(){
+  const q=S.p[S.turn],end=over();
+  $('turn').innerHTML=(end?'':spr(S.turn))+'<span></span>';
+  $('turn').lastChild.textContent=end?'みなさん、あがりました！':`${q.n}さんの番です`;
+  $('list').innerHTML=S.p.map((_,k)=>`<li class="${!end&&k===S.turn?'now':''}">${spr(k)}<span></span><em></em></li>`).join('');
+  S.p.forEach((v,k)=>{const l=$('list').children[k];l.children[1].textContent=v.n;l.children[2].textContent=v.rank?`${v.rank}番あがり`:`あと${cells.length-1-v.pos}`;l.children[2].style.fontStyle='normal'});
+  $('roll').hidden=S.real&&!end;$('die').hidden=S.real;$('real').hidden=!S.real||end;
+  $('roll').textContent=end?'もう一度遊ぶ':'サイコロをふる';
+  $('mode').textContent=S.real?'画面のサイコロ':'本物のサイコロ';
+  $('roll').disabled=$('set').disabled=$('mode').disabled=busy;$('undo').disabled=busy||!hist.length;
+  for(const b of $('real').children)b.disabled=busy;
+  die(S.face);place();
+}
+async function move(n){
+  const q=S.p[S.turn],to=Math.max(0,Math.min(cells.length-1,q.pos+n));
+  while(q.pos!==to){q.pos+=Math.sign(to-q.pos);place();await wait(calm?60:380)}
+}
+function ask(title,text,btn,ans,col){ // お題カード。ボタンが押されるまで待つ
+  $('ct').textContent=title;$('cx').textContent=text;$('ans').hidden=true;$('ans').textContent=ans?`答え：${ans}`:'';$('show').hidden=!ans;$('next').textContent=btn;
+  $('card').style.setProperty('--c',col);$('card').showModal();$('next').focus();say(`${title}。${text}`);
+  return new Promise(r=>pick=r);
+}
+async function play(n){
+  if(busy)return;
+  if(over()){S=Object.assign(fresh(S.p.map(q=>q.n),S.short),{real:S.real});hist=[];board();draw();return}
+  hist.push(JSON.stringify(S));busy=true;draw();
+  if(!n){n=1+Math.floor(Math.random()*6);if(!calm){for(let i=0;i<7;i++){die(1+(i*2+n)%6);$('die').classList.add('spin');await wait(120)}}}
+  S.face=n;die(n);say(`${n}`);await wait(600);
+  await move(n);
+  const q=S.p[S.turn];let c=cells[q.pos];
+  if(c.t==='動'){await wait(200);await ask(c.n,c.x,c.a>0?'進む':'戻る',null,COL[c.s]);await move(c.a);c=null}
+  if(q.pos===cells.length-1){
+    q.rank=1+S.p.filter(v=>v.rank).length;
+    await ask('あがり！',`${q.n}さん、${q.rank}番目のあがりです。おめでとうございます！ みんなで拍手をしましょう。`,over()?'結果を見る':'次の人へ',null,'#d3241c');
+  }else if(c)await ask(c.n,c.x,S.p.length>1?'次の人へ':'次へ',c.t==='問'?c.a:null,COL[c.s]);
+  if(!over())do S.turn=(S.turn+1)%S.p.length;while(S.p[S.turn].rank);
+  busy=false;draw();
+  say(over()?'みなさん、あがりました。':`${S.p[S.turn].n}さんの番です`);
+}
+function form(){
+  const old=[...$('names').querySelectorAll('input')].map(e=>e.value),n=+$('num').value;
+  $('names').innerHTML=Array.from({length:n},(_,k)=>`<label>${spr(k)}<input id="name${k}" maxlength="10" autocomplete="off" aria-label="${k+1}人目の名前"></label>`).join('');
+  for(let k=0;k<n;k++)$('name'+k).value=old[k]??S.p[k]?.n??K[k];
+}
+$('real').innerHTML=[1,2,3,4,5,6].map(n=>`<button aria-label="${n}が出た">${n}</button>`).join('');
+[...$('real').children].forEach((b,i)=>b.onclick=()=>play(i+1));
+$('roll').onclick=()=>play();
+$('next').onclick=()=>{$('card').close();const r=pick;pick=null;r?.()};
+$('card').addEventListener('cancel',e=>e.preventDefault());
+$('show').onclick=()=>{$('ans').hidden=false;$('show').hidden=true;$('next').focus();say($('ans').textContent)};
+$('undo').onclick=()=>{if(busy||!hist.length)return;const real=S.real;S=JSON.parse(hist.pop());S.real=real;draw()};
+$('mode').onclick=()=>{S.real=!S.real;draw()};
+$('set').onclick=()=>{$('names').innerHTML='';$('num').value=S.p.length;$('len').value=S.short?1:0;form();$('conf').showModal()};
+$('num').onchange=form;$('cc').onclick=()=>$('conf').close();
+$('cf').onsubmit=e=>{e.preventDefault();const real=S.real;S=fresh([...$('names').querySelectorAll('input')].map((v,k)=>v.value.trim().replace(/さん$/,'')||K[k]),$('len').value==='1');S.real=real;hist=[];$('conf').close();board();draw()};
+$('help').onclick=()=>$('how').showModal();$('hc').onclick=()=>$('how').close();
+$('voice').onclick=()=>{talk=!talk;$('voice').textContent=`読み上げ：${talk?'入':'切'}`;$('voice').setAttribute('aria-pressed',talk);if(talk)say('読み上げをはじめます');else self.speechSynthesis?.cancel()};
+const start=d=>{if(d?.S){S=d.S;hist=d.hist||[]}board();draw()};
+const hot=self.claude?.hot;
+hot?.snapshot?.(()=>busy?{S:JSON.parse(hist.at(-1)),hist:hist.slice(0,-1)}:{S,hist});
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+const ro=new ResizeObserver(lay);ro.observe($('board'));
+}
+</script>
+</body>
+</html>
