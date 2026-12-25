@@ -47,7 +47,7 @@ main{display:grid;gap:16px;padding:0 max(16px,2.5vw) 32px;max-width:1400px;margi
 </style>
 <header>
   <h1>四季めぐりすごろく</h1>
-  <div><button id="voice" aria-pressed="false">読み上げ：切</button><button id="help">遊び方</button><button id="set">人数・名前を決める</button></div>
+  <div><button id="fx" aria-pressed="true">効果音：入</button><button id="voice" aria-pressed="true">読み上げ：入</button><button id="help">遊び方</button><button id="set">人数・名前を決める</button></div>
 </header>
 <main>
 <section id="panel" aria-label="サイコロ">
@@ -104,6 +104,26 @@ dialog h2{font-size:clamp(32px,5vw,48px);margin-bottom:14px}
 <script>
 {
 const $=i=>document.getElementById(i),wait=ms=>new Promise(r=>setTimeout(r,ms));
+// 効果音（音のファイルは使わず、その場で作る。聞き取りやすい低めの音が中心）
+let ac=null,fxOn=true,sayTimer=0;
+const tone=(c,o,f,t,d,g=.3,type='triangle',f2=0)=>{const s=c.createOscillator(),a=c.createGain();s.type=type;s.frequency.setValueAtTime(f,t);if(f2)s.frequency.exponentialRampToValueAtTime(f2,t+d);a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(g,t+.012);a.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(a).connect(o);s.start(t);s.stop(t+d+.02)};
+const hit=(c,o,t,d,g,f)=>{const b=c.createBuffer(1,Math.ceil(c.sampleRate*d),c.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*(1-i/x.length)**2;const s=c.createBufferSource(),q=c.createBiquadFilter(),a=c.createGain();s.buffer=b;q.type='bandpass';q.frequency.value=f;a.gain.value=g;s.connect(q).connect(a).connect(o);s.start(t)};
+const seq=(c,o,t,a,gap,d)=>a.forEach((f,i)=>tone(c,o,f,t+i*gap,d));
+const FX={
+ dice:(c,o,t)=>{hit(c,o,t,.06,.9,900);tone(c,o,260,t,.05,.2)},
+ step:(c,o,t)=>tone(c,o,440,t,.1,.28,'triangle',620),
+ up:(c,o,t)=>seq(c,o,t,[392,494,587,784],.09,.22),
+ down:(c,o,t)=>seq(c,o,t,[523,440,349,262],.12,.24),
+ card:(c,o,t)=>seq(c,o,t,[523,659],.12,.4),
+ quiz:(c,o,t)=>seq(c,o,t,[587,440,587,440],.13,.16),
+ ok:(c,o,t)=>seq(c,o,t,[659,523,659,523],.14,.45),
+ ng:(c,o,t)=>seq(c,o,t,[330,277],.18,.3),
+ put:(c,o,t)=>tone(c,o,300,t,.16,.4,'sine',560),
+ roll:(c,o,t)=>{for(let i=0;i<16;i++){tone(c,o,120,t+i*.05,.07,.12+i*.015,'sine',80);hit(c,o,t+i*.05,.04,.15,300)}},
+ don:(c,o,t)=>{tone(c,o,150,t,.35,.7,'sine',60);hit(c,o,t,.1,.5,250)},
+ goal:(c,o,t)=>{[[392,0],[392,.15],[392,.3],[523,.45],[466,.8],[523,1]].forEach(([f,d],i)=>{tone(c,o,f,t+d,i>4?.8:.3,.28);tone(c,o,f*1.26,t+d,i>4?.8:.3,.16)});for(let i=0;i<26;i++)hit(c,o,t+1.1+i*.055+Math.random()*.03,.05,.45,1100)}};
+const wake=()=>{try{ac=ac||new(self.AudioContext||self.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch{}};
+const fx=n=>{if(!fxOn)return;wake();if(ac)try{FX[n](ac,ac.destination,ac.currentTime+.02)}catch{}};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 // マスの内容: [名前, 種類, お題, 答え または 進む数]
 // 種類: 話=思い出話 体=体操 問=クイズ 歌=歌 動=進む・戻る
@@ -173,9 +193,9 @@ const FACE=['<ellipse cx="40" cy="44" rx="23" ry="17" fill="#ffe9d2"/><path d="M
 const spr=k=>{const w=k===4;return `<svg viewBox="0 0 80 90" role="img" aria-label="${K[k]}"><ellipse cx="40" cy="85" rx="28" ry="5" fill="#24181a" opacity=".3"/>${EAR[k]}<path d="M40 14C64 14 72 32 72 54C72 74 62 85 40 85S8 74 8 54C8 32 16 14 40 14" fill="${KC[k]}" stroke="#24181a" stroke-width="3"/>${FACE[k]}${[28,52].map(x=>`<circle cx="${x}" cy="43" r="${w?10:k===2?5:4}" fill="${w||k===2?'#fff':'#24181a'}"/>`+(w||k===2?`<circle cx="${x}" cy="43" r="${w?5:3}" fill="#24181a"/>`:'')).join('')}${w?'<path d="M35 51H45L40 59Z" fill="#ffb81f"/>':'<path d="M34 51Q40 57 46 51" stroke="#24181a" stroke-width="3" fill="none" stroke-linecap="round"/>'}</svg>`};
 
 const fresh=(names,short)=>({p:names.map(n=>({n,pos:0,rank:0})),turn:0,short,real:false,face:1});
-let S=fresh(K.slice(0,3),false),hist=[],busy=false,cells=[],pick=null,talk=false;
+let S=fresh(K.slice(0,3),false),hist=[],busy=false,cells=[],pick=null,talk=true;
 const course=()=>S.short?C.filter((_,i)=>i%2===0&&i<38).concat(C[39]):C;
-const say=t=>{if(!talk||!('speechSynthesis'in self))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=.85;speechSynthesis.speak(u)};
+const say=(t,d=0)=>{clearTimeout(sayTimer);if(!talk||!('speechSynthesis'in self))return;speechSynthesis.cancel();sayTimer=setTimeout(()=>{const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=.85;speechSynthesis.speak(u)},d)};
 
 function board(){
   cells=course();
@@ -219,18 +239,18 @@ function draw(){
 }
 async function move(n){
   const q=S.p[S.turn],to=Math.max(0,Math.min(cells.length-1,q.pos+n));
-  while(q.pos!==to){q.pos+=Math.sign(to-q.pos);place();await wait(calm?60:380)}
+  while(q.pos!==to){q.pos+=Math.sign(to-q.pos);place();fx('step');await wait(calm?60:380)}
 }
 function ask(title,text,btn,ans,col){ // お題カード。ボタンが押されるまで待つ
   $('ct').textContent=title;$('cx').textContent=text;$('ans').hidden=true;$('ans').textContent=ans?`答え：${ans}`:'';$('show').hidden=!ans;$('next').textContent=btn;
-  $('card').style.setProperty('--c',col);$('card').showModal();$('next').focus();say(`${title}。${text}`);
+  $('card').style.setProperty('--c',col);$('card').showModal();$('next').focus();const g=col==='#d3241c';fx(g?'goal':/^(進む|登る|もう1回)/.test(btn)?'up':/^(戻る|下る)/.test(btn)?'down':ans?'quiz':'card');say(`${title}。${text}`,g?2300:650);
   return new Promise(r=>pick=r);
 }
 async function play(n){
   if(busy)return;
   if(over()){S=Object.assign(fresh(S.p.map(q=>q.n),S.short),{real:S.real});hist=[];board();draw();return}
   hist.push(JSON.stringify(S));busy=true;draw();
-  if(!n){n=1+Math.floor(Math.random()*6);if(!calm){for(let i=0;i<7;i++){die(1+(i*2+n)%6);$('die').classList.add('spin');await wait(120)}}}
+  if(!n){n=1+Math.floor(Math.random()*6);if(!calm){for(let i=0;i<7;i++){die(1+(i*2+n)%6);$('die').classList.add('spin');fx('dice');await wait(120)}}}
   S.face=n;die(n);say(`${n}`);await wait(600);
   await move(n);
   const q=S.p[S.turn];let c=cells[q.pos];
@@ -253,14 +273,16 @@ $('real').innerHTML=[1,2,3,4,5,6].map(n=>`<button aria-label="${n}が出た">${n
 $('roll').onclick=()=>play();
 $('next').onclick=()=>{$('card').close();const r=pick;pick=null;r?.()};
 $('card').addEventListener('cancel',e=>e.preventDefault());
-$('show').onclick=()=>{$('ans').hidden=false;$('show').hidden=true;$('next').focus();say($('ans').textContent)};
+$('show').onclick=()=>{$('ans').hidden=false;$('show').hidden=true;$('next').focus();fx('ok');say($('ans').textContent,800)};
 $('undo').onclick=()=>{if(busy||!hist.length)return;const real=S.real;S=JSON.parse(hist.pop());S.real=real;draw()};
 $('mode').onclick=()=>{S.real=!S.real;draw()};
 $('set').onclick=()=>{$('names').innerHTML='';$('num').value=S.p.length;$('len').value=S.short?1:0;form();$('conf').showModal()};
 $('num').onchange=form;$('cc').onclick=()=>$('conf').close();
 $('cf').onsubmit=e=>{e.preventDefault();const real=S.real;S=fresh([...$('names').querySelectorAll('input')].map((v,k)=>v.value.trim().replace(/さん$/,'')||K[k]),$('len').value==='1');S.real=real;hist=[];$('conf').close();board();draw()};
 $('help').onclick=()=>$('how').showModal();$('hc').onclick=()=>$('how').close();
-$('voice').onclick=()=>{talk=!talk;$('voice').textContent=`読み上げ：${talk?'入':'切'}`;$('voice').setAttribute('aria-pressed',talk);if(talk)say('読み上げをはじめます');else self.speechSynthesis?.cancel()};
+document.addEventListener('pointerdown',()=>{wake();if(talk&&self.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}},{once:true});
+$('fx').onclick=()=>{fxOn=!fxOn;$('fx').textContent=`効果音：${fxOn?'入':'切'}`;$('fx').setAttribute('aria-pressed',fxOn);fx('card')};
+$('voice').onclick=()=>{talk=!talk;$('voice').textContent=`読み上げ：${talk?'入':'切'}`;$('voice').setAttribute('aria-pressed',talk);if(talk)say('読み上げをはじめます');else{clearTimeout(sayTimer);self.speechSynthesis?.cancel()}};
 const start=d=>{if(d?.S){S=d.S;hist=d.hist||[]}board();draw()};
 const hot=self.claude?.hot;
 hot?.snapshot?.(()=>busy?{S:JSON.parse(hist.at(-1)),hist:hist.slice(0,-1)}:{S,hist});
