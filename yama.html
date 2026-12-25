@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>百歳山のぼりすごろく</title>
+<meta name="claude:search" content="ふもとから100マスを登り、頂上を目指す山登りのすごろくゲーム。1〜6人でサイコロをふり、5つ登る、3つ下る、もう1回などのマスや、還暦・米寿のお祝い、クイズ、体操、歌を楽しむ。大きな文字とボタン、青空と雪をかぶった山の形の盤。別名：人生すごろく、双六、ボードゲーム。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Kaisei+Decol:wght@700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#1d5c8c;--paper:#fffaf0;--ink:#24181a;--sun:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.6 "BIZ UDPGothic","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Kaisei Decol","Yu Mincho",serif;line-height:1.15;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{min-height:52px;padding:6px 18px;border:2px solid var(--ink);border-radius:14px;background:#fff;font-weight:700;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--sun);font-size:26px;min-height:72px;border-width:3px;box-shadow:0 5px 0 var(--ink)}
+button.main:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+:focus-visible{outline:4px solid #1769d2;outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding:16px max(16px,2.5vw);color:#fff;max-width:1400px;margin:auto}
+h1{font-size:clamp(28px,4.2vw,46px)}
+header div{display:flex;flex-wrap:wrap;gap:10px;color:var(--ink)}
+header button{font-size:18px}
+header button[aria-pressed=true]{background:var(--sun)}
+main{display:grid;gap:16px;padding:0 max(16px,2.5vw) 32px;max-width:1400px;margin:auto}
+#panel{background:var(--paper);border-radius:22px;padding:18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 18px;align-items:center}
+#turn{grid-column:1/-1;display:flex;align-items:center;gap:12px;font-size:clamp(24px,3.4vw,32px);font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+#turn svg{width:64px;height:70px;flex:none}
+#dice{display:flex;gap:10px}.die{width:92px;height:92px;border-radius:22px;background:#fff;border:3px solid var(--ink);box-shadow:inset -6px -6px 0 #e9dfd0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:11px}
+.die i{border-radius:50%;margin:2px}
+.die i.on{background:var(--ink)}.die.one i.on{background:#d3241c;margin:-5px}
+.die.spin{animation:sp .3s linear infinite}@keyframes sp{50%{transform:rotate(14deg) translateY(-8px)}}
+#real{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+#real button{padding:0;font-size:28px;min-height:64px;background:var(--sun)}
+#list{grid-column:1/-1;margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 14px;font-size:18px}
+#list li{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:10px}
+#list li.now{background:#ffe9a0;font-weight:700}
+#list svg{width:32px;height:35px;flex:none}#list span{flex:1;overflow-wrap:anywhere}
+#sub{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px}#sub button{flex:1 0 auto;font-size:18px;padding:4px 10px}
+@media(max-width:480px),(min-width:1000px){#panel>#dice,#panel>#roll{grid-column:1/-1}#dice{justify-content:center}}
+@media(max-width:999px){main{padding-bottom:300px}#panel{position:fixed;z-index:20;left:8px;right:8px;bottom:8px;padding:10px 14px;gap:8px 12px;box-shadow:0 0 0 3px var(--ink)}#panel:not(.fin) #list{display:none}.die{width:64px;height:64px;border-radius:16px;padding:8px}#turn svg{width:40px;height:45px}#panel>#dice,#panel>#roll{grid-column:auto}#real{grid-template-columns:repeat(6,1fr)}#real button{min-height:48px;font-size:22px}}
+@media(max-width:480px){button.main{font-size:21px;padding:4px 8px}.die{width:52px;height:52px;padding:6px}#sub button{min-height:46px;font-size:16px}}
+@media(min-width:1000px){#panel{position:sticky;top:12px}main{grid-template-columns:minmax(0,1fr) 330px;align-items:start}#panel{order:2}#list{grid-template-columns:1fr}}
+</style>
+<header>
+  <h1>百歳山のぼりすごろく</h1>
+  <div><button id="voice" aria-pressed="false">読み上げ：切</button><button id="help">遊び方</button><button id="set">人数・名前を決める</button></div>
+</header>
+<main>
+<section id="panel" aria-label="サイコロ">
+  <div id="turn" aria-live="polite"></div>
+  <div id="dice" role="img" aria-label="サイコロ"></div>
+  <button id="roll" class="main">サイコロをふる</button>
+  <div id="real" hidden></div>
+  <ul id="list"></ul>
+  <div id="sub"><button id="undo">1つ戻す</button><button id="mode">本物のサイコロ</button></div>
+</section>
+<style>
+#board{position:relative;overflow:hidden;background:linear-gradient(#8fd0f2,#dff3fb 70%);border-radius:22px;padding:clamp(8px,1.4vw,18px)}
+#path{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#cells{position:relative;margin:0;padding:0;list-style:none}
+#cells li{position:absolute;overflow:hidden;border-radius:12px;padding:2px;display:flex;flex-direction:column;align-items:center;font-weight:700;line-height:1.1;text-align:center;border:2px solid var(--c);background:var(--b)}
+#cells li b{font-size:clamp(14px,1.4vw,17px);position:relative;white-space:nowrap}
+#cells li small{font-size:14px;align-self:flex-start;padding-left:4px;position:relative}
+#cells li svg{position:absolute;right:-6px;bottom:-8px;width:42%;opacity:.4}
+#cells .s0{--b:#e3f2c4;--c:#5b8a2a}#cells .s1{--b:#fbf0b4;--c:#a88411}#cells .s2{--b:#fbdcb4;--c:#b8692a}#cells .s3{--b:#dfe3ea;--c:#5f6f86}#cells .s4{--b:#fff;--c:#5d9cc7}
+#cells li b.long{font-size:clamp(12.5px,1.15vw,15px);letter-spacing:-.05em}
+#cells .up{background:#1d7a4c;border-color:#0f4d2f;color:#fff}#cells .down{background:#a5322a;border-color:#6b1a15;color:#fff}#cells .again{background:#1f5fa8;border-color:#123a69;color:#fff}
+#cells .end{background:#ffd23f;border-color:#24181a}#cells .st{justify-content:center;align-items:flex-end;padding-right:16px}#cells .st b{font-size:clamp(18px,2vw,24px)}
+#cells .here{outline:5px solid #d3241c;outline-offset:-1px}
+.pc{position:absolute;left:0;top:0;width:clamp(34px,3.6vw,44px);transition:transform .32s ease-out;filter:none;pointer-events:none}
+.pc svg{display:block;width:100%}
+</style>
+<section id="board" aria-label="すごろく盤"><svg id="path" aria-hidden="true"></svg><ol id="cells"></ol><div id="pcs"></div></section>
+</main>
+<style>
+dialog{border:4px solid var(--ink);border-radius:26px;background:var(--paper);color:var(--ink);padding:clamp(20px,4vw,40px);width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:#0b2436cc}
+dialog h2{font-size:clamp(32px,5vw,48px);margin-bottom:14px}
+#card{text-align:center;border-top:26px solid var(--c,#d3241c)}
+#card p{font-size:clamp(25px,3.8vw,36px);line-height:1.5;margin:0 0 18px}
+#ans{background:#fff;border:3px dashed #d3241c;border-radius:16px;padding:12px;font-weight:700}
+#card .row{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}#card .row button{flex:1 1 220px;font-size:26px;min-height:72px}
+#conf form{display:grid;gap:14px}
+#conf label{font-weight:700}#conf select,#conf input{min-height:52px;border:2px solid var(--ink);border-radius:12px;padding:4px 12px;background:#fff;width:100%}
+#names{display:grid;gap:8px}#names label{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:10px}#names svg{width:44px}
+#how li{margin-bottom:10px}
+</style>
+<dialog id="card" aria-labelledby="ct"><h2 id="ct"></h2><p id="cx"></p><p id="ans" hidden></p><div class="row"><button id="show">答えを見る</button><button id="next" class="main"></button></div></dialog>
+<dialog id="conf" aria-labelledby="cft"><h2 id="cft">はじめから遊ぶ</h2><form id="cf">
+  <label>人数（チーム数）<select id="num"><option value="1">1人</option><option value="2">2人</option><option value="3">3人</option><option value="4">4人</option><option value="5">5人</option><option value="6">6人</option></select></label>
+  <div id="names"></div>
+  <label>サイコロの数<select id="len"><option value="2">2個（早く進む）</option><option value="1">1個（ゆっくり遊ぶ）</option></select></label>
+  <button class="main">この内容ではじめる</button><button type="button" id="cc">やめて盤に戻る</button></form></dialog>
+<dialog id="how" aria-labelledby="ht"><h2 id="ht">遊び方</h2><ol>
+  <li>順番に「サイコロをふる」を押します。コマは自動で登ります。</li>
+  <li>山のふもとから、頂上の100を目指します。緑のマスは登る、赤のマスは下る、青のマスはもう1回ふれます。何も書いていないマスは、そのまま次の人の番です。</li>
+  <li>お題のマスは、みなさんで楽しみます。答えたくないお題は、とばして大丈夫です。登ったり下ったりした先のマスでは、お題はしません。</li>
+  <li>頂上に着いたらゴールです。ちょうどの目でなくても大丈夫です。</li>
+  <li>体操は、いすに深く座り、痛みのない範囲で。職員の方がそばで見守ってください。</li></ol>
+  <button id="hc" class="main">とじる</button></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),wait=ms=>new Promise(r=>setTimeout(r,ms));
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// マスの内容  番号:[名前, 種類, 文, 答え または 動く数]   書いていない番号は、何も起きないマス
+// 種類: 話=おしゃべり 体=体操 問=クイズ 歌=歌 祝=お祝い 動=登る・下る 再=もう1回
+const E={
+2:['つえ','動','ちょうどよい、つえを見つけました！',3],
+5:['足どり','動','足どり軽く、すいすい登ります！',5],
+7:['入学','話','子どものころ、よく遊んだ場所はどこですか？'],
+10:['お手玉','体','お手玉を投げるように、両手をやさしく上げ下げしましょう。5回どうぞ。'],
+12:['雨やどり','動','急な雨です。大きな木の下で雨やどり。',-2],
+15:['唱歌','歌','学校で習った歌を、みんなで一曲うたいましょう。'],
+18:['わき水','動','冷たいわき水を飲んで、元気いっぱい！',5],
+20:['はたち','祝','20のお祝いです。みんなで拍手をしましょう！'],
+22:['初仕事','話','はじめてした仕事や、お手伝いは何ですか？'],
+25:['近道','動','よい近道を見つけました。',5],
+27:['寄り道','動','お花畑がきれいなので、寄り道。',-3],
+29:['クイズ','問','上は大水、下は大火事。これなあに？','お風呂（昔の、まきでわかすお風呂）'],
+32:['ロープウェイ','動','ロープウェイにのって、一気に登ります！',10],
+35:['体操','体','両肩をゆっくり上げて、ストンと下ろしましょう。5回どうぞ。'],
+38:['もう1回','再','元気いっぱい！ もう1回サイコロをふれます。'],
+41:['道草','動','リスを見つけて、道草。',-2],
+43:['クイズ','問','日本でいちばん高い山は何でしょう？','富士山'],
+46:['おにぎり','動','おいしいおにぎりを食べて、元気いっぱい！',5],
+49:['流行歌','歌','なつかしい流行歌を、みんなで一曲うたいましょう。'],
+52:['温泉','話','行ってよかった温泉や、旅行先はどこですか？'],
+55:['仲間','動','山の仲間が、はげましてくれました！',5],
+58:['霧','動','霧が晴れるのを、のんびり待ちます。',-3],
+60:['還暦','祝','60は「還暦」。赤いちゃんちゃんこのお祝いです。みんなで拍手をしましょう！'],
+63:['深呼吸','体','鼻からゆっくり吸って、口からゆっくりはきましょう。3回どうぞ。'],
+66:['もう1回','再','調子がいいですね！ もう1回サイコロをふれます。'],
+68:['クイズ','問','「米」の字がつくお祝いは、何歳のお祝いでしょう？','88歳（米寿・べいじゅ）'],
+70:['古希','祝','70は「古希（こき）」のお祝いです。みんなで拍手をしましょう！'],
+72:['つり橋','動','つり橋をわたって、近道です。',5],
+75:['料理','話','得意な料理や、好きな家庭の味は何ですか？'],
+77:['喜寿','祝','77は「喜寿（きじゅ）」のお祝いです。みんなで拍手をしましょう！'],
+80:['傘寿','祝','80は「傘寿（さんじゅ）」のお祝いです。みんなで拍手をしましょう！'],
+82:['山小屋','動','山小屋で、気持ちよくお昼寝。',-3],
+84:['十八番','歌','だれかの得意な歌を、みんなで一曲うたいましょう。'],
+86:['追い風','動','気持ちのよい追い風がふきました。',5],
+88:['米寿','祝','88は「米寿（べいじゅ）」のお祝いです。みんなで拍手をしましょう！'],
+90:['卒寿','祝','90は「卒寿（そつじゅ）」のお祝いです。みんなで拍手をしましょう！'],
+92:['手遊び','体','両手をこすり合わせて温めたら、グー、パーを10回どうぞ。'],
+94:['向かい風','動','強い向かい風がふいてきました。',-5],
+96:['感謝','話','「ありがとう」と言いたいことを、ひとつ教えてください。'],
+98:['もう1回','再','頂上はもうすぐ！ もう1回サイコロをふれます。'],
+99:['白寿','祝','99は「白寿（はくじゅ）」のお祝いです。みんなで拍手をしましょう！'],
+100:['頂上','終']};
+const cells=Array.from({length:101},(_,i)=>{const c=E[i]||(i?['','']:['スタート','始']),a=c[3];
+ return{n:c[0],t:c[1],a,s:Math.max(0,Math.floor((i-1)/20)),x:c[1]==='動'?`${c[2]} ${Math.abs(a)}つ${a>0?'登ります':'下ります'}。`:c[2],k:c[1]==='動'?(a>0?'up':'down'):c[1]==='再'?'again':c[1]==='終'?'end':c[1]==='始'?'end st':''}});
+const COL=['#cf5b83','#2a83b5','#a97a00','#c8641a','#7a4fae'];
+// 高さごとの絵: 木・花・紅葉・岩・雪
+const rot=(n,s)=>Array.from({length:n},(_,i)=>`<g transform="rotate(${360/n*i} 50 50)">${s}</g>`).join('');
+const PIC=['<path d="M44 70H56V96H44Z" fill="#7a5230"/><path d="M50 4L82 46H68L90 76H10L32 46H18Z" fill="#4f8f3a"/>',
+ rot(5,'<path d="M50 50C30 38 34 14 50 10C66 14 70 38 50 50" fill="#f08aad"/>')+'<circle cx="50" cy="50" r="9" fill="#ffd23f"/>',
+ '<path d="M50 6L58 28L74 18L70 38L94 38L76 54L84 70L62 66L53 74V96H47V74L38 66L16 70L24 54L6 38L30 38L26 18L42 28Z" fill="#dc4a24"/>',
+ '<path d="M4 92L22 48L48 30L78 44L96 92Z" fill="#8492a6"/><path d="M22 48L48 30L56 58L40 70Z" fill="#b4bfcd"/>',
+ rot(6,'<path d="M50 50V8M50 22L39 13M50 22L61 13" stroke="#6fb1dc" stroke-width="7" stroke-linecap="round" fill="none"/>')];
+// コマの絵
+const K=['だるま','ねこ','たぬき','うさぎ','ふくろう','かめ'],KC=['#d3241c','#f7f3ea','#a9713f','#f4a9bd','#7d6bb5','#4f9a52'];
+const EAR=['',
+ '<path d="M14 34L17 6L38 20ZM66 34L63 6L42 20Z" fill="#f7f3ea" stroke="#24181a" stroke-width="3"/>',
+ '<circle cx="19" cy="18" r="10" fill="#6d4522" stroke="#24181a" stroke-width="3"/><circle cx="61" cy="18" r="10" fill="#6d4522" stroke="#24181a" stroke-width="3"/>',
+ '<ellipse cx="28" cy="16" rx="8" ry="15" fill="#f4a9bd" stroke="#24181a" stroke-width="3"/><ellipse cx="52" cy="16" rx="8" ry="15" fill="#f4a9bd" stroke="#24181a" stroke-width="3"/>',
+ '<path d="M12 36L12 9L34 20ZM68 36L68 9L46 20Z" fill="#7d6bb5" stroke="#24181a" stroke-width="3"/>',
+ '<circle cx="8" cy="64" r="8" fill="#a8d46a" stroke="#24181a" stroke-width="3"/><circle cx="72" cy="64" r="8" fill="#a8d46a" stroke="#24181a" stroke-width="3"/>'];
+const FACE=['<ellipse cx="40" cy="44" rx="23" ry="17" fill="#ffe9d2"/><path d="M22 33Q29 27 36 33M44 33Q51 27 58 33" stroke="#24181a" stroke-width="4" fill="none"/><path d="M32 74H48M40 66V82" stroke="#ffd23f" stroke-width="4"/>',
+ '<path d="M18 63H62" stroke="#d3241c" stroke-width="6"/><circle cx="40" cy="69" r="7" fill="#ffd23f" stroke="#24181a" stroke-width="2"/>',
+ '<ellipse cx="28" cy="44" rx="11" ry="9" fill="#5b3819"/><ellipse cx="52" cy="44" rx="11" ry="9" fill="#5b3819"/><ellipse cx="40" cy="72" rx="16" ry="11" fill="#f3dfbf"/>',
+ '<ellipse cx="40" cy="72" rx="15" ry="11" fill="#fff"/>',
+ '<path d="M28 68L34 74L40 68L46 74L52 68" stroke="#fff" stroke-width="4" fill="none"/>',
+ '<ellipse cx="40" cy="44" rx="22" ry="17" fill="#a8d46a"/><path d="M28 66L40 62L52 66L48 80H32Z" fill="#2f6e38"/>'];
+const spr=k=>{const w=k===4;return `<svg viewBox="0 0 80 90" role="img" aria-label="${K[k]}"><ellipse cx="40" cy="85" rx="28" ry="5" fill="#24181a" opacity=".3"/>${EAR[k]}<path d="M40 14C64 14 72 32 72 54C72 74 62 85 40 85S8 74 8 54C8 32 16 14 40 14" fill="${KC[k]}" stroke="#24181a" stroke-width="3"/>${FACE[k]}${[28,52].map(x=>`<circle cx="${x}" cy="43" r="${w?10:k===2?5:4}" fill="${w||k===2?'#fff':'#24181a'}"/>`+(w||k===2?`<circle cx="${x}" cy="43" r="${w?5:3}" fill="#24181a"/>`:'')).join('')}${w?'<path d="M35 51H45L40 59Z" fill="#ffb81f"/>':'<path d="M34 51Q40 57 46 51" stroke="#24181a" stroke-width="3" fill="none" stroke-linecap="round"/>'}</svg>`};
+
+const fresh=(names,two)=>({p:names.map(n=>({n,pos:0,rank:0})),turn:0,two,real:false,face:[1,1]});
+let S=fresh(K.slice(0,3),true),hist=[],busy=false,pick=null,talk=false;
+const say=t=>{if(!talk||!('speechSynthesis'in self))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=.85;speechSynthesis.speak(u)};
+
+function board(){
+  $('cells').innerHTML=cells.map((c,i)=>`<li class="s${c.s} ${c.k}">${c.k||!i?'':`<svg viewBox="0 0 100 100" aria-hidden="true">${PIC[c.s]}</svg>`}<small>${i||''}</small><b class="${c.n.length>3?'long':''}">${c.t==='動'?`${Math.abs(c.a)}${c.a>0?'登る':'下る'}`:c.n}</b></li>`).join('');
+  $('pcs').innerHTML=S.p.map((_,k)=>`<div class="pc">${spr(k)}</div>`).join('');
+  lay();
+}
+const ROW={w:[12,12,12,11,11,10,9,8,7,5,2,1],n:[...Array(17).fill(5),4,4,3,2,1,1]}; // 下の段から順に、1段のマス数
+function lay(){ // ふもと(下)から頂上(上)へ、つづら折りの道に並べる
+  const o=$('cells'),li=[...o.children],W=o.clientWidth,wide=W>=600,R=wide?ROW.w:ROW.n,cw=W/R[0],g=wide?6:5,T=84;
+  const rh=wide?Math.max(56,Math.min(72,(innerHeight-300)/R.length)):68,base=T+R.length*rh,box=(e,x,y,w,h)=>{e.style.left=x+'px';e.style.top=y+'px';e.style.width=w+'px';e.style.height=h+'px'};
+  o.style.height=base+68+'px';box(li[0],0,base+6,W,60);
+  let i=1;R.forEach((n,r)=>{for(let c=0;c<n;c++)box(li[i++],(W-n*cw)/2+(r%2?n-1-c:c)*cw+g/2,T+(R.length-1-r)*rh+g/2,cw-g,rh-g)});
+  const ox=o.offsetLeft,oy=o.offsetTop,cx=ox+W/2,L=[],Q=[];
+  R.forEach((n,r)=>{const h=n*cw/2+(r%2?10:20),y=oy+base-r*rh;L.push([cx-h,y]);Q.unshift([cx+h,y])});
+  const H=oy+base+90,top=[cx,oy+T-26],m=[[-40,H],...L,top,...Q,[W+80,H]].join(' '),sy=oy+T+rh*2.4;
+  const cl=(x,y,k)=>`<path transform="translate(${x} ${y}) scale(${k})" d="M0 40A20 20 0 0 1 22 12A28 28 0 0 1 74 10A22 22 0 0 1 104 40Z" fill="#fff" opacity=".9"/>`;
+  $('path').innerHTML=`<defs><linearGradient id="mt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fb0c4"/><stop offset=".4" stop-color="#8b8f8d"/><stop offset=".62" stop-color="#a5895a"/><stop offset="1" stop-color="#4d8a3c"/></linearGradient><clipPath id="mc"><polygon points="${m}"/></clipPath></defs>
+  <circle cx="${ox+W*.13}" cy="${oy+62}" r="${wide?40:26}" fill="#ffcf40"/>
+  <path d="M-20 ${H}L${W*.12} ${oy+base*.42}L${W*.3} ${oy+base*.62}L${W*.8} ${oy+base*.6}L${W*.93} ${oy+base*.34}L${W+80} ${H}Z" fill="#a9cfe0"/>
+  ${wide?cl(ox+W*.2,oy+90,1)+cl(ox+W*.72,oy+30,1.2)+cl(ox+W*.02,oy+190,.9):cl(ox+W*.66,oy+20,.7)}
+  <polygon points="${m}" fill="url(#mt)"/><g clip-path="url(#mc)"><path d="M0 0H${W+60}V${sy}${Array.from({length:12},(_,k)=>`L${(W+60)*(1-(k+.5)/12)} ${sy+(k%2?34:-14)}`).join('')}L0 ${sy}Z" fill="#fff"/><path d="M${cx} 0H${W+60}V${H}H${cx+W*.12}L${cx+20} ${sy}Z" fill="#1c3550" opacity=".14"/></g>
+  <path d="M${cx} ${oy+T}V${oy+8}" stroke="#24181a" stroke-width="5" stroke-linecap="round"/><path d="M${cx+2} ${oy+8}L${cx+54} ${oy+24}L${cx+2} ${oy+42}Z" fill="#d3241c" stroke="#24181a" stroke-width="3" stroke-linejoin="round"/>
+  <polyline fill="none" stroke="#fff6d8" stroke-width="12" stroke-linejoin="round" points="${li.map((e,k)=>{const x=k?e:li[1];return[ox+x.offsetLeft+x.offsetWidth/2,oy+e.offsetTop+e.offsetHeight/2]}).join(' ')}"/>`;
+  place();
+}
+function place(){
+  const li=$('cells').children,o=$('cells');
+  [...$('pcs').children].forEach((e,k)=>{
+    const c=li[S.p[k].pos];if(!c)return;
+    const same=S.p.map((q,j)=>j).filter(j=>S.p[j].pos===S.p[k].pos),m=same.length,i=same.indexOf(k),pw=e.offsetWidth,st=!S.p[k].pos,room=st?Math.min(c.offsetWidth-pw,m*pw*1.1):Math.max(0,c.offsetWidth-pw);
+    const x=st?8+i*pw*1.08:m===1?room/2:room*i/(m-1),y=c.offsetHeight-pw*1.125-1;
+    e.style.transform=`translate(${o.offsetLeft+c.offsetLeft+x}px,${o.offsetTop+c.offsetTop+y}px)`;e.style.zIndex=k===S.turn?9:k;
+  });
+  [...li].forEach((c,i)=>c.classList.toggle('here',!over()&&i===S.p[S.turn].pos));
+}
+const over=()=>S.p.every(q=>q.rank);
+const PIP={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function dice(f){$('dice').setAttribute('aria-label',`サイコロの目 ${f.join('と')}`);$('dice').innerHTML=f.map(n=>`<div class="die${n===1?' one':''}">${Array.from({length:9},(_,i)=>`<i class="${PIP[n].includes(i)?'on':''}"></i>`).join('')}</div>`).join('')}
+function real(){const a=S.two?[2,3,4,5,6,7,8,9,10,11,12]:[1,2,3,4,5,6];$('real').innerHTML=a.map(n=>`<button aria-label="合計${n}が出た">${n}</button>`).join('');[...$('real').children].forEach((b,i)=>b.onclick=()=>play(a[i]))}
+function see(){const q=S.p[S.turn],e=$('cells').children[q.pos],b=e.getBoundingClientRect();if(b.top<0||b.bottom>innerHeight-(innerWidth<1000?$('panel').offsetHeight+10:0))e.scrollIntoView({block:'center',behavior:calm?'auto':'smooth'})}
+function draw(){
+  const q=S.p[S.turn],end=over();$('panel').classList.toggle('fin',end);
+  $('turn').innerHTML=(end?'':spr(S.turn))+'<span></span>';
+  $('turn').lastChild.textContent=end?'みなさん、登頂しました！':`${q.n}さんの番です`;
+  $('list').innerHTML=S.p.map((_,k)=>`<li class="${!end&&k===S.turn?'now':''}">${spr(k)}<span></span><em></em></li>`).join('');
+  S.p.forEach((v,k)=>{const l=$('list').children[k];l.children[1].textContent=v.n;l.children[2].textContent=v.rank?`${v.rank}番に登頂`:`${v.pos}マス目`;l.children[2].style.fontStyle='normal'});
+  $('roll').hidden=S.real&&!end;$('dice').hidden=S.real;$('real').hidden=!S.real||end;
+  $('roll').textContent=end?'もう一度遊ぶ':'サイコロをふる';
+  $('mode').textContent=S.real?'画面のサイコロ':'本物のサイコロ';
+  $('roll').disabled=$('set').disabled=$('mode').disabled=busy;$('undo').disabled=busy||!hist.length;
+  real();for(const b of $('real').children)b.disabled=busy;
+  dice(S.two?S.face:[S.face[0]]);place();
+}
+async function move(n){
+  const q=S.p[S.turn],to=Math.max(0,Math.min(cells.length-1,q.pos+n));
+  while(q.pos!==to){q.pos+=Math.sign(to-q.pos);place();see();await wait(calm?20:260)}
+}
+function ask(title,text,btn,ans,col){ // お題カード。ボタンが押されるまで待つ
+  $('ct').textContent=title;$('cx').textContent=text;$('ans').hidden=true;$('ans').textContent=ans?`答え：${ans}`:'';$('show').hidden=!ans;$('next').textContent=btn;
+  $('card').style.setProperty('--c',col);$('card').showModal();$('next').focus();say(`${title}。${text}`);
+  return new Promise(r=>pick=r);
+}
+async function play(n){
+  if(busy)return;
+  if(over()){S=Object.assign(fresh(S.p.map(q=>q.n),S.two),{real:S.real});hist=[];board();draw();see();return}
+  hist.push(JSON.stringify(S));busy=true;draw();
+  if(!n){
+    const d=()=>1+Math.floor(Math.random()*6);
+    if(!calm)for(let i=0;i<7;i++){dice(S.two?[d(),d()]:[d()]);for(const e of $('dice').children)e.classList.add('spin');await wait(120)}
+    S.face=[d(),d()];dice(S.two?S.face:[S.face[0]]);n=S.two?S.face[0]+S.face[1]:S.face[0];
+  }
+  $('turn').lastChild.textContent=`${n}つ登ります`;say(`${n}つ登ります`);await wait(calm?50:700);
+  await move(n);
+  const q=S.p[S.turn],c=cells[q.pos],end=cells.length-1,nx=S.p.length>1?'次の人へ':'次へ';let again=false;
+  if(q.pos===end)0;
+  else if(c.t==='動'){await ask(c.n,c.x,c.a>0?'登る':'下る',null,c.a>0?'#1d7a4c':'#a5322a');await move(c.a)}
+  else if(c.t==='再'){await ask(c.n,c.x,'もう1回ふる',null,'#1f5fa8');again=true}
+  else if(c.t)await ask(c.n,c.x,nx,c.t==='問'?c.a:null,COL[c.s]);
+  else await wait(calm?50:700);
+  if(q.pos===end){
+    q.rank=1+S.p.filter(v=>v.rank).length;
+    await ask('登頂おめでとう！',`${q.n}さん、${q.rank}番目に頂上へ着きました。みんなで大きな拍手をしましょう！`,over()?'結果を見る':'次の人へ',null,'#d3241c');
+  }
+  if(!over()&&!again)do S.turn=(S.turn+1)%S.p.length;while(S.p[S.turn].rank);
+  busy=false;draw();see();
+  say(over()?'みなさん、登頂しました。':`${S.p[S.turn].n}さんの番です`);
+}
+function form(){
+  const old=[...$('names').querySelectorAll('input')].map(e=>e.value),n=+$('num').value;
+  $('names').innerHTML=Array.from({length:n},(_,k)=>`<label>${spr(k)}<input id="name${k}" maxlength="10" autocomplete="off" aria-label="${k+1}人目の名前"></label>`).join('');
+  for(let k=0;k<n;k++)$('name'+k).value=old[k]??S.p[k]?.n??K[k];
+}
+$('roll').onclick=()=>play();
+$('next').onclick=()=>{$('card').close();const r=pick;pick=null;r?.()};
+$('card').addEventListener('cancel',e=>e.preventDefault());
+$('show').onclick=()=>{$('ans').hidden=false;$('show').hidden=true;$('next').focus();say($('ans').textContent)};
+$('undo').onclick=()=>{if(busy||!hist.length)return;const real=S.real;S=JSON.parse(hist.pop());S.real=real;draw()};
+$('mode').onclick=()=>{S.real=!S.real;draw()};
+$('set').onclick=()=>{$('names').innerHTML='';$('num').value=S.p.length;$('len').value=S.two?2:1;form();$('conf').showModal()};
+$('num').onchange=form;$('cc').onclick=()=>$('conf').close();
+$('cf').onsubmit=e=>{e.preventDefault();const real=S.real;S=fresh([...$('names').querySelectorAll('input')].map((v,k)=>v.value.trim().replace(/さん$/,'')||K[k]),$('len').value==='2');S.real=real;hist=[];$('conf').close();board();draw()};
+$('help').onclick=()=>$('how').showModal();$('hc').onclick=()=>$('how').close();
+$('voice').onclick=()=>{talk=!talk;$('voice').textContent=`読み上げ：${talk?'入':'切'}`;$('voice').setAttribute('aria-pressed',talk);if(talk)say('読み上げをはじめます');else self.speechSynthesis?.cancel()};
+const start=d=>{if(d?.S){S=d.S;hist=d.hist||[]}board();draw()};
+const hot=self.claude?.hot;
+hot?.snapshot?.(()=>busy?{S:JSON.parse(hist.at(-1)),hist:hist.slice(0,-1)}:{S,hist});
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+const ro=new ResizeObserver(lay);ro.observe($('board'));
+}
+</script>
+</body>
+</html>
